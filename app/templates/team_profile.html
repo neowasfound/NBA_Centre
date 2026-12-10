@@ -1,0 +1,98 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NBA Centre | Team Profile</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="dashboard-container">
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h2>NBA CENTRE</h2>
+            <p>Basketball Dashboard</p>
+        </div>
+
+        <nav>
+            <p class="nav-heading">MENU</p>
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/games" class="nav-link">Games</a>
+            <a href="/teams" class="nav-link active">Teams</a>
+            <a href="/players" class="nav-link">Players</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+
+        {% if error %}
+
+            <p class="error-message">
+                Unable to retrieve team: {{ error }}
+            </p>
+
+        {% elif team %}
+
+            <header class="topbar">
+                <h1>{{ team.full_name }}</h1>
+                <p>Team Profile</p>
+            </header>
+
+            <section class="team-profile">
+
+                <div class="team-profile-header">
+
+                    <img
+                        src="https://a.espncdn.com/i/teamlogos/nba/500/{{ team.abbreviation|lower }}.png"
+                        alt="{{ team.full_name }} logo"
+                        class="team-profile-logo"
+                    >
+
+                    <div>
+                        <h2>{{ team.full_name }}</h2>
+                        <p>{{ team.city }}, {{ team.division }} Division</p>
+                    </div>
+
+                </div>
+
+                <div class="team-profile-details">
+
+                    <div class="team-detail">
+                        <span>Conference</span>
+                        <strong>{{ team.conference }}</strong>
+                    </div>
+
+                    <div class="team-detail">
+                        <span>Division</span>
+                        <strong>{{ team.division }}</strong>
+                    </div>
+
+                    <div class="team-detail">
+                        <span>City</span>
+                        <strong>{{ team.city }}</strong>
+                    </div>
+
+                    <div class="team-detail">
+                        <span>Abbreviation</span>
+                        <strong>{{ team.abbreviation }}</strong>
+                    </div>
+
+                </div>
+
+                <a href="/teams" class="back-link">
+                    ← Back to Teams
+                </a>
+
+            </section>
+
+        {% endif %}
+
+    </main>
+
+</div>
+
+</body>
+</html>

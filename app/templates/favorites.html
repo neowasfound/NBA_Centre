@@ -1,0 +1,151 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NBA Centre | Favorites</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="dashboard-container">
+
+    <aside class="sidebar">
+
+        <div class="sidebar-header">
+            <h2>NBA CENTRE</h2>
+            <p>Basketball Dashboard</p>
+        </div>
+
+        <nav>
+            <p class="nav-heading">MENU</p>
+
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/games" class="nav-link">Games</a>
+            <a href="/teams" class="nav-link">Teams</a>
+            <a href="/players" class="nav-link">Players</a>
+            <a href="/favorites" class="nav-link active">Favorites</a>
+        </nav>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <h1>My Favorites</h1>
+            <p>Your saved NBA teams and players.</p>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="games-section">
+
+            <div class="section-header">
+                <h2>Saved Items</h2>
+                <p>{{ favorite_items|length }} favorite(s) saved.</p>
+            </div>
+
+            {% if favorite_items %}
+
+                <div class="favorites-grid">
+
+                    {% for item in favorite_items %}
+
+                        {% set favorite = item.favorite %}
+
+                        <div class="favorite-card">
+
+                            <div class="favorite-information">
+
+                                {% if item.image_url %}
+
+                                    <img
+                                        src="{{ item.image_url }}"
+                                        alt="{{ favorite.item_name }}"
+                                        class="favorite-image"
+                                        loading="lazy"
+                                    >
+
+                                {% else %}
+
+                                    <div class="favorite-image-placeholder">
+                                        NBA
+                                    </div>
+
+                                {% endif %}
+
+                                <div class="favorite-details">
+
+                                    <span class="favorite-type">
+                                        {{ favorite.item_type|title }}
+                                    </span>
+
+                                    <h3>{{ favorite.item_name }}</h3>
+
+                                    {% if favorite.item_type == "team" %}
+
+                                        <a
+                                            href="{{ url_for('main.team_profile', team_id=favorite.item_id) }}"
+                                            class="favorite-profile-link"
+                                        >
+                                            View Team Profile →
+                                        </a>
+
+                                    {% elif favorite.item_type == "player" %}
+
+                                        <a
+                                            href="{{ url_for('main.player_profile', player_id=favorite.item_id) }}"
+                                            class="favorite-profile-link"
+                                        >
+                                            View Player Profile →
+                                        </a>
+
+                                    {% endif %}
+
+                                </div>
+
+                            </div>
+
+                            <form
+                                action="{{ url_for('main.remove_favorite', favorite_id=favorite.id) }}"
+                                method="POST"
+                            >
+                                <button type="submit" class="remove-favorite">
+                                    Remove
+                                </button>
+                            </form>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <div class="empty-message">
+                    <h3>No favorites yet</h3>
+                    <p>Save your favorite NBA teams and players to see them here.</p>
+                    <a href="/teams">Explore Teams</a>
+                    <a href="/players">Explore Players</a>
+                </div>
+
+            {% endif %}
+
+        </section>
+
+    </main>
+
+</div>
+
+</body>
+</html>

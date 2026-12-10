@@ -1,0 +1,239 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NBA Centre | Players</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="dashboard-container">
+
+    <aside class="sidebar">
+
+        <div class="sidebar-header">
+            <h2>NBA CENTRE</h2>
+            <p>Basketball Dashboard</p>
+        </div>
+
+        <nav>
+            <p class="nav-heading">MENU</p>
+
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/games" class="nav-link">Games</a>
+            <a href="/teams" class="nav-link">Teams</a>
+            <a href="/players" class="nav-link active">Players</a>
+            <a href="/favorites" class="nav-link">Favorites</a>
+        </nav>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <h1>Players</h1>
+            <p>Explore NBA players</p>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="players-section">
+
+            <div class="section-header">
+                <h2>Player Directory</h2>
+                <p>Search through the NBA player database.</p>
+            </div>
+
+            <form action="/players" method="GET" class="player-search-form">
+
+                <input
+                    type="text"
+                    name="search"
+                    placeholder="Search player name..."
+                    value="{{ search }}"
+                >
+
+                <button type="submit">Search</button>
+
+                {% if search %}
+                    <a href="/players">Clear</a>
+                {% endif %}
+
+            </form>
+
+            {% if error %}
+
+                <p class="error-message">
+                    Unable to retrieve players: {{ error }}
+                </p>
+
+            {% elif players %}
+
+                <div class="players-grid">
+
+                    {% for player in players %}
+
+                        <div class="player-card">
+
+                            <a
+                                href="{{ url_for('main.player_profile', player_id=player.id) }}"
+                                class="player-card-link"
+                            >
+
+                                <div class="player-image-container">
+
+                                    {% if player.headshot %}
+
+                                        <img
+                                            src="{{ player.headshot }}"
+                                            alt="{{ player.first_name }} {{ player.last_name }}"
+                                            class="player-headshot"
+                                            loading="lazy"
+                                        >
+
+                                    {% else %}
+
+                                        <div class="player-image-placeholder">
+                                            <span>NBA</span>
+                                        </div>
+
+                                    {% endif %}
+
+                                </div>
+
+                                <div class="player-number">
+                                    #{{ player.jersey_number or "N/A" }}
+                                </div>
+
+                                <h3>
+                                    {{ player.first_name }} {{ player.last_name }}
+                                </h3>
+
+                                <p class="player-position">
+                                    {{ player.position or "Position unavailable" }}
+                                </p>
+
+                                <div class="player-details">
+
+                                    <p>
+                                        <strong>Team:</strong>
+                                        {{ player.team.full_name if player.team else "Unknown" }}
+                                    </p>
+
+                                    <p>
+                                        <strong>Height:</strong>
+                                        {{ player.height or "N/A" }}
+                                    </p>
+
+                                    <p>
+                                        <strong>Weight:</strong>
+                                        {{ player.weight or "N/A" }} lbs
+                                    </p>
+
+                                    <p>
+                                        <strong>College:</strong>
+                                        {{ player.college or "N/A" }}
+                                    </p>
+
+                                    <p>
+                                        <strong>Country:</strong>
+                                        {{ player.country or "N/A" }}
+                                    </p>
+
+                                </div>
+
+                                <p class="view-profile">
+                                    View Player Profile →
+                                </p>
+
+                            </a>
+
+                            <form
+                                action="{{ url_for('main.add_favorite') }}"
+                                method="POST"
+                                class="favorite-form"
+                            >
+                                <input type="hidden" name="item_type" value="player">
+
+                                <input
+                                    type="hidden"
+                                    name="item_id"
+                                    value="{{ player.id }}"
+                                >
+
+                                <input
+                                    type="hidden"
+                                    name="item_name"
+                                    value="{{ player.first_name }} {{ player.last_name }}"
+                                >
+
+                                <input
+                                    type="hidden"
+                                    name="next_page"
+                                    value="players_page"
+                                >
+
+                                <button type="submit" class="add-favorite">
+                                    + Add to Favorites
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+                <div class="pagination-controls">
+
+                    {% if previous_cursor is not none %}
+
+                        <a
+                            href="{{ url_for('main.players_page', search=search, cursor=previous_cursor, history=previous_history) }}"
+                            class="pagination-button"
+                        >
+                            Previous
+                        </a>
+
+                    {% endif %}
+
+                    {% if next_cursor %}
+
+                        <a
+                            href="{{ url_for('main.players_page', search=search, cursor=next_cursor, history=next_history) }}"
+                            class="pagination-button"
+                        >
+                            Next
+                        </a>
+
+                    {% endif %}
+
+                </div>
+
+            {% else %}
+
+                <p class="empty-message">
+                    No players found. Try another search.
+                </p>
+
+            {% endif %}
+
+        </section>
+
+    </main>
+
+</div>
+
+</body>
+</html>

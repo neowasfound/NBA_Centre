@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>NBA Games | NBA Game Centre</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    {% set logo_codes = {
+        'ATL': 'atl', 'BOS': 'bos', 'BKN': 'bkn',
+        'CHA': 'cha', 'CHI': 'chi', 'CLE': 'cle',
+        'DAL': 'dal', 'DEN': 'den', 'DET': 'det',
+        'GSW': 'gs', 'HOU': 'hou', 'IND': 'ind',
+        'LAC': 'lac', 'LAL': 'lal', 'MEM': 'mem',
+        'MIA': 'mia', 'MIL': 'mil', 'MIN': 'min',
+        'NOP': 'no', 'NYK': 'ny', 'OKC': 'okc',
+        'ORL': 'orl', 'PHI': 'phi', 'PHX': 'phx',
+        'POR': 'por', 'SAC': 'sac', 'SAS': 'sa',
+        'TOR': 'tor', 'UTA': 'utah', 'WAS': 'wsh'
+    } %}
+
+
+    <div class="app-container">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+
+            <div class="logo">
+                <h2>NBA <span>Centre</span></h2>
+            </div>
+
+            <nav>
+                <p class="nav-heading">MENU</p>
+
+                <a href="/" class="nav-link">Dashboard</a>
+                <a href="/games" class="nav-link active">Games</a>
+                <a href="/teams" class="nav-link">Teams</a>
+                <a href="#" class="nav-link">Players</a>
+            </nav>
+
+        </aside>
+
+
+        <!-- Main Content -->
+        <div class="main-container">
+
+            <header class="topbar">
+                <h3>NBA Game Centre</h3>
+                <p>2026/27 Season</p>
+            </header>
+
+
+            <main class="dashboard">
+
+                <div class="welcome-section">
+                    <h1>NBA Games</h1>
+                    <p>Browse upcoming fixtures, live games and completed results.</p>
+                    <p>{{ today.strftime("%A, %d %B %Y") }}</p>
+                </div>
+
+
+                {% if error %}
+
+                    <p>Unable to retrieve NBA games: {{ error }}</p>
+
+                {% else %}
+
+                    <section class="content-section">
+
+                        <h2>All Games</h2>
+
+                        {% if games %}
+
+                            <div class="games-container">
+
+                                {% for game in games %}
+
+                                    <div class="game-card">
+
+                                        <!-- Away Team -->
+                                        <div class="team">
+
+                                            <img
+                                                src="https://a.espncdn.com/i/teamlogos/nba/500/{{ logo_codes[game.visitor_team.abbreviation] }}.png"
+                                                alt="{{ game.visitor_team.full_name }} logo"
+                                                class="game-team-logo"
+                                                loading="lazy"
+                                            >
+
+                                            <span>{{ game.visitor_team.abbreviation }}</span>
+
+                                            <strong>{{ game.visitor_team.full_name }}</strong>
+
+                                            <span>{{ game.visitor_team_score }}</span>
+
+                                        </div>
+
+
+                                        <!-- Home Team -->
+                                        <div class="team">
+
+                                            <img
+                                                src="https://a.espncdn.com/i/teamlogos/nba/500/{{ logo_codes[game.home_team.abbreviation] }}.png"
+                                                alt="{{ game.home_team.full_name }} logo"
+                                                class="game-team-logo"
+                                                loading="lazy"
+                                            >
+
+                                            <span>{{ game.home_team.abbreviation }}</span>
+
+                                            <strong>{{ game.home_team.full_name }}</strong>
+
+                                            <span>{{ game.home_team_score }}</span>
+
+                                        </div>
+
+
+                                        <!-- Game Status -->
+                                        <div class="game-status">
+
+                                            {% if game.status_state == "in_progress" %}
+                                                <span>LIVE</span>
+
+                                            {% elif game.status_state == "final" %}
+                                                <span>FINAL</span>
+
+                                            {% else %}
+                                                <span>SCHEDULED</span>
+                                            {% endif %}
+
+                                            {% if game.local_date and game.local_time %}
+                                                <p>{{ game.local_date }} | {{ game.local_time }} (SAST)</p>
+                                            {% endif %}
+
+                                        </div>
+
+                                    </div>
+
+                                {% endfor %}
+
+                            </div>
+
+                        {% else %}
+
+                            <p>No games found.</p>
+
+                        {% endif %}
+
+                    </section>
+
+                {% endif %}
+
+            </main>
+
+        </div>
+
+    </div>
+
+</body>
+</html>

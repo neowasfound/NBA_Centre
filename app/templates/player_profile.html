@@ -1,0 +1,139 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ player.first_name }} {{ player.last_name }} | NBA Centre</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="dashboard-container">
+
+    <aside class="sidebar">
+
+        <h2>NBA CENTRE</h2>
+
+        <nav>
+            <a href="{{ url_for('main.home') }}">Dashboard</a>
+            <a href="{{ url_for('main.games_page') }}">Games</a>
+            <a href="{{ url_for('main.teams_page') }}">Teams</a>
+            <a href="{{ url_for('main.players_page') }}">Players</a>
+        </nav>
+
+    </aside>
+
+
+    <main class="main-content">
+
+        <a href="{{ url_for('main.players_page') }}" class="back-link">
+            ← Back to Players
+        </a>
+
+        {% if error %}
+
+            <div class="error-message">
+                Unable to load player profile: {{ error }}
+            </div>
+
+        {% elif player %}
+
+            <section class="player-profile">
+
+                <div class="profile-image-container">
+
+                    {% if player.headshot %}
+
+                        <img
+                            src="{{ player.headshot }}"
+                            alt="{{ player.first_name }} {{ player.last_name }}"
+                            class="profile-headshot"
+                        >
+
+                    {% else %}
+
+                        <div class="profile-image-placeholder">
+                            NBA
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+
+                <div class="profile-information">
+
+                    <p class="profile-label">PLAYER PROFILE</p>
+
+                    <h1>
+                        {{ player.first_name }} {{ player.last_name }}
+                    </h1>
+
+                    <p class="profile-team">
+                        {{ player.team.full_name if player.team else "Team unavailable" }}
+                    </p>
+
+                    <div class="profile-details">
+
+                        <div class="profile-detail">
+                            <span>Position</span>
+                            <strong>{{ player.position or "N/A" }}</strong>
+                        </div>
+
+                        <div class="profile-detail">
+                            <span>Jersey Number</span>
+                            <strong>{{ player.jersey_number or "N/A" }}</strong>
+                        </div>
+
+                        <div class="profile-detail">
+                            <span>Height</span>
+                            <strong>{{ player.height or "N/A" }}</strong>
+                        </div>
+
+                        <div class="profile-detail">
+                            <span>Weight</span>
+                            <strong>{{ player.weight or "N/A" }}</strong>
+                        </div>
+
+                        <div class="profile-detail">
+                            <span>College</span>
+                            <strong>{{ player.college or "N/A" }}</strong>
+                        </div>
+
+                        <div class="profile-detail">
+                            <span>Country</span>
+                            <strong>{{ player.country or "N/A" }}</strong>
+                        </div>
+
+                        <div class="profile-detail">
+                            <span>Draft Year</span>
+                            <strong>{{ player.draft_year or "N/A" }}</strong>
+                        </div>
+
+                        <div class="profile-detail">
+                            <span>Draft Round</span>
+                            <strong>{{ player.draft_round or "N/A" }}</strong>
+                        </div>
+
+                        <div class="profile-detail">
+                            <span>Draft Number</span>
+                            <strong>{{ player.draft_number or "N/A" }}</strong>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+        {% endif %}
+
+    </main>
+
+</div>
+
+</body>
+</html>

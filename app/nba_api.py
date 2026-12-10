@@ -1,0 +1,210 @@
+import os
+import requests
+
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from functools import lru_cache
+from cachetools import TTLCache, cached
+
+
+BASE_URL = "https://api.balldontlie.io/v1"
+
+
+def get_api_headers():
+
+    api_key = os.getenv("BALLDONTLIE_API_KEY")
+
+    if not api_key:
+        raise ValueError("BALLDONTLIE API key is missing.")
+
+    return {
+        "Authorization": api_key
+    }
+
+
+# GAMES
+# Cache game schedules for 60 seconds.
+
+@cached(cache=TTLCache(maxsize=20, ttl=60))
+def get_games(date=None, start_date=None, end_date=None):
+
+    headers = get_api_headers()
+
+    params = {
+        "per_page": 100
+    }
+
+    if date:
+        params["dates[]"] = date
+
+    if start_date:
+        params["start_date"] = start_date
+
+    if end_date:
+        params["end_date"] = end_date
+
+    response = requests.get(
+        f"{BASE_URL}/games",
+        headers=headers,
+        params=params,
+        timeout=30
+    )
+
+    response.raise_for_status()
+
+    games = response.json()["data"]
+
+    for game in games:
+
+        status = game.get("status")
+
+        try:
+            game_time = datetime.fromisoformat(
+                status.replace("Z", "+00:00")
+            )
+
+            local_time = game_time.astimezone(
+                ZoneInfo("Africa/Johannesburg")
+            )
+
+            game["local_date"] = local_time.strftime("%d %B %Y")
+            game["local_time"] = local_time.strftime("%H:%M")
+
+        except (ValueError, AttributeError):
+            game["local_date"] = None
+            game["local_time"] = None
+
+    return games
+
+
+# TEAMS
+# Cache the team directory for 24 hours.
+
+@cached(cache=TTLCache(maxsize=1, ttl=86400))
+def get_teams():
+
+    headers = get_api_headers()
+
+    response = requests.get(
+        f"{BASE_URL}/teams",
+        headers=headers,
+        timeout=30
+    )
+
+    response.raise_for_status()
+
+    teams = response.json()["data"]
+
+    current_teams = [
+        team for team in teams
+        if team.get("conference", "").strip() in ["East", "West"]
+    ]
+
+    return current_teams
+
+
+# PLAYERS
+# Cache player searches for one hour.
+
+@cached(cache=TTLCache(maxsize=100, ttl=3600))
+def get_players(search=None, cursor=None):
+
+    headers = get_api_headers()
+
+    params = {
+        "per_page": 100
+    }
+
+    if search:
+        params["search"] = search
+
+    if cursor:
+        params["cursor"] = cursor
+
+    response = requests.get(
+        f"{BASE_URL}/players",
+        headers=headers,
+        params=params,
+        timeout=30
+    )
+
+    response.raise_for_status()
+
+    return response.json()
+
+
+# ESPN PLAYER HEADSHOTS
+# Keep the existing memory cache.
+
+@lru_cache(maxsize=500)
+def get_espn_headshot(first_name, last_name):
+
+    player_name = f"{first_name} {last_name}"
+
+    try:
+        response = requests.get(
+            "https://site.web.api.espn.com/apis/search/v2",
+            params={
+                "query": player_name,
+                "limit": 5
+            },
+            timeout=10
+        )
+
+        response.raise_for_status()
+
+        results = response.json().get("results", [])
+
+        for result in results:
+
+            if result.get("type") != "player":
+                continue
+
+            for player in result.get("contents", []):
+
+                if player.get("displayName", "").lower() == player_name.lower():
+
+                    return player.get("image", {}).get("default")
+
+    except requests.RequestException:
+        return None
+
+    return None
+
+
+# INDIVIDUAL PLAYER
+# Cache individual player profiles for one hour.
+
+@cached(cache=TTLCache(maxsize=500, ttl=3600))
+def get_player(player_id):
+
+    headers = get_api_headers()
+
+    response = requests.get(
+        f"{BASE_URL}/players/{player_id}",
+        headers=headers,
+        timeout=30
+    )
+
+    response.raise_for_status()
+
+    return response.json()["data"]
+
+
+# INDIVIDUAL TEAM
+# Cache individual team profiles for 24 hours.
+
+@cached(cache=TTLCache(maxsize=30, ttl=86400))
+def get_team(team_id):
+
+    headers = get_api_headers()
+
+    response = requests.get(
+        f"{BASE_URL}/teams/{team_id}",
+        headers=headers,
+        timeout=30
+    )
+
+    response.raise_for_status()
+
+    return response.json()["data"]

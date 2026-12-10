@@ -1,0 +1,177 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NBA Centre | Teams</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="dashboard-container">
+
+    <aside class="sidebar">
+
+        <div class="sidebar-header">
+            <h2>NBA CENTRE</h2>
+            <p>Basketball Dashboard</p>
+        </div>
+
+        <nav>
+            <p class="nav-heading">MENU</p>
+
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/games" class="nav-link">Games</a>
+            <a href="/teams" class="nav-link active">Teams</a>
+            <a href="/players" class="nav-link">Players</a>
+            <a href="/favorites" class="nav-link">Favorites</a>
+        </nav>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <h1>NBA Teams</h1>
+            <p>Explore all 30 NBA teams.</p>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% if error %}
+
+            <p class="error-message">
+                Unable to retrieve teams: {{ error }}
+            </p>
+
+        {% else %}
+
+            <section class="teams-section">
+
+                <div class="section-header">
+                    <h2>Eastern Conference</h2>
+                    <p>15 teams</p>
+                </div>
+
+                <div class="teams-grid">
+
+                    {% for team in eastern_teams %}
+
+                        <div class="team-card">
+
+                            <a
+                                href="{{ url_for('main.team_profile', team_id=team.id) }}"
+                                class="team-card-link"
+                            >
+
+                                <img
+                                    src="https://a.espncdn.com/i/teamlogos/nba/500/{{ team.abbreviation|lower }}.png"
+                                    alt="{{ team.full_name }} logo"
+                                    class="team-logo"
+                                >
+
+                                <h3>{{ team.full_name }}</h3>
+                                <p>{{ team.division }} Division</p>
+
+                                <span class="view-profile">
+                                    View Team Profile →
+                                </span>
+
+                            </a>
+
+                            <form
+                                action="{{ url_for('main.add_favorite') }}"
+                                method="POST"
+                                class="favorite-form"
+                            >
+                                <input type="hidden" name="item_type" value="team">
+                                <input type="hidden" name="item_id" value="{{ team.id }}">
+                                <input type="hidden" name="item_name" value="{{ team.full_name }}">
+                                <input type="hidden" name="next_page" value="teams_page">
+
+                                <button type="submit" class="add-favorite">
+                                    + Add to Favorites
+                                </button>
+                            </form>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </section>
+
+            <section class="teams-section">
+
+                <div class="section-header">
+                    <h2>Western Conference</h2>
+                    <p>15 teams</p>
+                </div>
+
+                <div class="teams-grid">
+
+                    {% for team in western_teams %}
+
+                        <div class="team-card">
+
+                            <a
+                                href="{{ url_for('main.team_profile', team_id=team.id) }}"
+                                class="team-card-link"
+                            >
+
+                                <img
+                                    src="https://a.espncdn.com/i/teamlogos/nba/500/{{ team.abbreviation|lower }}.png"
+                                    alt="{{ team.full_name }} logo"
+                                    class="team-logo"
+                                >
+
+                                <h3>{{ team.full_name }}</h3>
+                                <p>{{ team.division }} Division</p>
+
+                                <span class="view-profile">
+                                    View Team Profile →
+                                </span>
+
+                            </a>
+
+                            <form
+                                action="{{ url_for('main.add_favorite') }}"
+                                method="POST"
+                                class="favorite-form"
+                            >
+                                <input type="hidden" name="item_type" value="team">
+                                <input type="hidden" name="item_id" value="{{ team.id }}">
+                                <input type="hidden" name="item_name" value="{{ team.full_name }}">
+                                <input type="hidden" name="next_page" value="teams_page">
+
+                                <button type="submit" class="add-favorite">
+                                    + Add to Favorites
+                                </button>
+                            </form>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </section>
+
+        {% endif %}
+
+    </main>
+
+</div>
+
+</body>
+</html>
