@@ -14,6 +14,7 @@
 <aside class="sidebar">
 
     <div class="logo">
+        <img src="{{ url_for('static', filename='images/nba-logo.svg') }}" alt="NBA logo" class="nba-logo">
         <h2>NBA <span>Centre</span></h2>
     </div>
 
@@ -22,9 +23,9 @@
 
 
         <a href="/games" class="nav-link">Games</a>
-        <a href="/teams" class="nav-link active">Teams</a>
+        <a href="/teams" class="nav-link">Teams</a>
         <a href="/players" class="nav-link">Players</a>
-        <a href="/favorites" class="nav-link">Favorites</a>
+        <a href="/favorites" class="nav-link active">Favorites</a>
     </nav>
 
 </aside>

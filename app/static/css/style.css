@@ -150,11 +150,21 @@ a {
 ================================= */
 
 .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     margin-bottom: 45px;
 }
 
 .logo h2 {
     font-size: 24px;
+}
+
+.nba-logo {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    flex-shrink: 0;
 }
 
 .logo span {
