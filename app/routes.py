@@ -1,6 +1,6 @@
-
 from flask import Blueprint, render_template, request, redirect, url_for, flash
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from app import db
 from app.models import Favorite
@@ -20,76 +20,65 @@ main = Blueprint("main", __name__)
 
 @main.route("/")
 def home():
+    return redirect(url_for("main.games_page"))
 
-    today = date.today()
+
+# GAMES
+
+@main.route("/games")
+def games_page():
+
+    today = datetime.now(
+        ZoneInfo("Africa/Johannesburg")
+    ).date()
+
+    last_week = today - timedelta(days=7)
     next_week = today + timedelta(days=7)
 
     try:
         games = get_games(
-            start_date=today.isoformat(),
+            start_date=last_week.isoformat(),
             end_date=next_week.isoformat()
         )
 
-        live_games = [
-            game for game in games
-            if game.get("status_state") == "in_progress"
-        ]
+        live_games = []
+        recent_results = []
+        upcoming_games = []
 
-        completed_games = [
-            game for game in games
-            if game.get("status_state") == "final"
-        ]
+        for game in games:
 
-        upcoming_games = [
-            game for game in games
-            if game.get("status_state") not in ["in_progress", "final"]
-        ]
+            status = game.get("status_state")
+
+            if status == "in_progress":
+                live_games.append(game)
+
+            elif status == "final":
+                recent_results.append(game)
+
+            elif status == "scheduled":
+                upcoming_games.append(game)
 
         error = None
 
     except Exception as e:
         games = []
         live_games = []
-        completed_games = []
+        recent_results = []
         upcoming_games = []
         error = str(e)
 
     return render_template(
-        "index.html",
+        "games.html",
         games=games,
         live_games=live_games,
-        completed_games=completed_games,
+        recent_results=recent_results,
         upcoming_games=upcoming_games,
         today=today,
         error=error
     )
 
 
-@main.route("/games")
-def games_page():
-
-    today = date.today()
-    next_week = today + timedelta(days=7)
-
-    try:
-        games = get_games(
-            start_date=today.isoformat(),
-            end_date=next_week.isoformat()
-        )
-
-        error = None
-
-    except Exception as e:
-        games = []
-        error = str(e)
-
-    return render_template(
-        "games.html",
-        games=games,
-        today=today,
-        error=error
-    )
-
+# TEAMS
 
 @main.route("/teams")
 def teams_page():
@@ -123,6 +112,8 @@ def teams_page():
         error=error
     )
 
+
+# PLAYERS
 
 @main.route("/players")
 def players_page():
@@ -175,6 +166,8 @@ def players_page():
     )
 
 
+# PLAYER PROFILE
+
 @main.route("/players/<int:player_id>")
 def player_profile(player_id):
 
@@ -198,6 +191,8 @@ def player_profile(player_id):
         error=error
     )
 
+
+# TEAM PROFILE
 
 @main.route("/teams/<int:team_id>")
 def team_profile(team_id):

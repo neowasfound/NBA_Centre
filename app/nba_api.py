@@ -22,8 +22,9 @@ def get_api_headers():
     }
 
 
+
 # GAMES
-# Cache game schedules for 60 seconds.
+# Cache game schedules and scores for 60 seconds.
 
 @cached(cache=TTLCache(maxsize=20, ttl=60))
 def get_games(date=None, start_date=None, end_date=None):
@@ -56,25 +57,31 @@ def get_games(date=None, start_date=None, end_date=None):
 
     for game in games:
 
-        status = game.get("status")
+        game_datetime = game.get("datetime")
 
         try:
-            game_time = datetime.fromisoformat(
-                status.replace("Z", "+00:00")
+            parsed_datetime = datetime.fromisoformat(
+                game_datetime.replace("Z", "+00:00")
             )
 
-            local_time = game_time.astimezone(
+            if parsed_datetime.tzinfo is None:
+                parsed_datetime = parsed_datetime.replace(
+                    tzinfo=ZoneInfo("UTC")
+                )
+
+            local_time = parsed_datetime.astimezone(
                 ZoneInfo("Africa/Johannesburg")
             )
 
             game["local_date"] = local_time.strftime("%d %B %Y")
             game["local_time"] = local_time.strftime("%H:%M")
 
-        except (ValueError, AttributeError):
+        except (ValueError, AttributeError, TypeError):
             game["local_date"] = None
             game["local_time"] = None
 
     return games
+
 
 
 # TEAMS

@@ -1399,3 +1399,61 @@ a {
 .dashboard-footer a:hover {
     color: #facc15;
 }
+
+
+/* DASHBOARD UPCOMING GAME CARDS */
+
+.upcoming-game-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 18px;
+    min-height: 125px;
+    padding: 18px 20px;
+}
+
+.upcoming-game-card .game-teams {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.upcoming-game-card .game-teams div {
+    flex: 1;
+    min-width: 0;
+}
+
+.upcoming-game-card .game-teams strong {
+    display: block;
+    color: #f4f4f5;
+    font-size: 15px;
+    line-height: 1.4;
+}
+
+.upcoming-game-card .matchup-separator {
+    color: #f0b429;
+    font-size: 12px;
+    font-weight: bold;
+    flex-shrink: 0;
+}
+
+.upcoming-game-card .game-status {
+    color: #a1a1aa;
+    font-size: 12px;
+    margin: 0;
+    padding-top: 12px;
+    border-top: 1px solid #292929;
+}
+
+.upcoming-games-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+@media (max-width: 768px) {
+    .upcoming-games-grid {
+        grid-template-columns: 1fr;
+    }
+}

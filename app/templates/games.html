@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -5,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>NBA Games | NBA Game Centre</title>
+    <title>NBA Games | NBA Centre</title>
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
@@ -38,10 +39,10 @@
             <nav>
                 <p class="nav-heading">MENU</p>
 
-                <a href="/" class="nav-link">Dashboard</a>
                 <a href="/games" class="nav-link active">Games</a>
                 <a href="/teams" class="nav-link">Teams</a>
-                <a href="#" class="nav-link">Players</a>
+                <a href="/players" class="nav-link">Players</a>
+                <a href="/favorites" class="nav-link">Favorites</a>
             </nav>
 
         </aside>
@@ -60,9 +61,35 @@
 
                 <div class="welcome-section">
                     <h1>NBA Games</h1>
-                    <p>Browse upcoming fixtures, live games and completed results.</p>
+                    <p>Follow live games, recent results and upcoming fixtures.</p>
                     <p>{{ today.strftime("%A, %d %B %Y") }}</p>
                 </div>
+
+
+                <!-- GAME FILTERS -->
+                <div class="game-filters">
+
+                    <button class="filter-btn" data-filter="today">
+                        Today
+                    </button>
+
+                    <button class="filter-btn" data-filter="upcoming">
+                        Upcoming
+                    </button>
+
+                    <button class="filter-btn" data-filter="completed">
+                        Completed
+                    </button>
+
+                    <button class="filter-btn" data-filter="live">
+                        Live
+                    </button>
+
+                </div>
+
+                <p id="filter-empty-message" style="display: none;">
+                    Nothing on for now.
+                </p>
 
 
                 {% if error %}
@@ -71,73 +98,61 @@
 
                 {% else %}
 
-                    <section class="content-section">
 
-                        <h2>All Games</h2>
+                    <!-- LIVE GAMES -->
+                    <section class="content-section game-section">
 
-                        {% if games %}
+                        <h2>Live Games</h2>
+
+                        {% if live_games %}
 
                             <div class="games-container">
 
-                                {% for game in games %}
+                                {% for game in live_games %}
 
-                                    <div class="game-card">
+                                    <div class="game-card"
+                                         data-game-status="live"
+                                         data-game-date="{{ game.local_date or '' }}">
 
-                                        <!-- Away Team -->
                                         <div class="team">
 
                                             <img
-                                                src="https://a.espncdn.com/i/teamlogos/nba/500/{{ logo_codes[game.visitor_team.abbreviation] }}.png"
+                                                src="https://a.espncdn.com/i/teamlogos/nba/500/{{ logo_codes.get(game.visitor_team.abbreviation, 'nba') }}.png"
                                                 alt="{{ game.visitor_team.full_name }} logo"
                                                 class="game-team-logo"
                                                 loading="lazy"
                                             >
 
                                             <span>{{ game.visitor_team.abbreviation }}</span>
-
                                             <strong>{{ game.visitor_team.full_name }}</strong>
-
                                             <span>{{ game.visitor_team_score }}</span>
 
                                         </div>
 
 
-                                        <!-- Home Team -->
                                         <div class="team">
 
                                             <img
-                                                src="https://a.espncdn.com/i/teamlogos/nba/500/{{ logo_codes[game.home_team.abbreviation] }}.png"
+                                                src="https://a.espncdn.com/i/teamlogos/nba/500/{{ logo_codes.get(game.home_team.abbreviation, 'nba') }}.png"
                                                 alt="{{ game.home_team.full_name }} logo"
                                                 class="game-team-logo"
                                                 loading="lazy"
                                             >
 
                                             <span>{{ game.home_team.abbreviation }}</span>
-
                                             <strong>{{ game.home_team.full_name }}</strong>
-
                                             <span>{{ game.home_team_score }}</span>
 
                                         </div>
 
 
-                                        <!-- Game Status -->
                                         <div class="game-status">
-
-                                            {% if game.status_state == "in_progress" %}
-                                                <span>LIVE</span>
-
-                                            {% elif game.status_state == "final" %}
-                                                <span>FINAL</span>
-
-                                            {% else %}
-                                                <span>SCHEDULED</span>
-                                            {% endif %}
+                                            <span class="live-status">LIVE</span>
+                                            <p>{{ game.status }}</p>
 
                                             {% if game.local_date and game.local_time %}
                                                 <p>{{ game.local_date }} | {{ game.local_time }} (SAST)</p>
                                             {% endif %}
-
                                         </div>
 
                                     </div>
@@ -148,11 +163,152 @@
 
                         {% else %}
 
-                            <p>No games found.</p>
+                            <p>No games are currently live.</p>
 
                         {% endif %}
 
                     </section>
+
+
+
+                    <!-- RECENT RESULTS -->
+                    <section class="content-section game-section">
+
+                        <h2>Recent Results</h2>
+
+                        {% if recent_results %}
+
+                            <div class="games-container">
+
+                                {% for game in recent_results %}
+
+                                    <div class="game-card"
+                                         data-game-status="completed"
+                                         data-game-date="{{ game.local_date or '' }}">
+
+                                        <div class="team">
+
+                                            <img
+                                                src="https://a.espncdn.com/i/teamlogos/nba/500/{{ logo_codes.get(game.visitor_team.abbreviation, 'nba') }}.png"
+                                                alt="{{ game.visitor_team.full_name }} logo"
+                                                class="game-team-logo"
+                                                loading="lazy"
+                                            >
+
+                                            <span>{{ game.visitor_team.abbreviation }}</span>
+                                            <strong>{{ game.visitor_team.full_name }}</strong>
+                                            <span>{{ game.visitor_team_score }}</span>
+
+                                        </div>
+
+
+                                        <div class="team">
+
+                                            <img
+                                                src="https://a.espncdn.com/i/teamlogos/nba/500/{{ logo_codes.get(game.home_team.abbreviation, 'nba') }}.png"
+                                                alt="{{ game.home_team.full_name }} logo"
+                                                class="game-team-logo"
+                                                loading="lazy"
+                                            >
+
+                                            <span>{{ game.home_team.abbreviation }}</span>
+                                            <strong>{{ game.home_team.full_name }}</strong>
+                                            <span>{{ game.home_team_score }}</span>
+
+                                        </div>
+
+
+                                        <div class="game-status">
+                                            <span>FINAL</span>
+
+                                            {% if game.local_date and game.local_time %}
+                                                <p>{{ game.local_date }} | {{ game.local_time }} (SAST)</p>
+                                            {% endif %}
+                                        </div>
+
+                                    </div>
+
+                                {% endfor %}
+
+                            </div>
+
+                        {% else %}
+
+                            <p>No completed games found.</p>
+
+                        {% endif %}
+
+                    </section>
+
+
+
+                    <!-- UPCOMING FIXTURES -->
+                    <section class="content-section game-section">
+
+                        <h2>Upcoming Fixtures</h2>
+
+                        {% if upcoming_games %}
+
+                            <div class="games-container">
+
+                                {% for game in upcoming_games %}
+
+                                    <div class="game-card"
+                                         data-game-status="upcoming"
+                                         data-game-date="{{ game.local_date or '' }}">
+
+                                        <div class="team">
+
+                                            <img
+                                                src="https://a.espncdn.com/i/teamlogos/nba/500/{{ logo_codes.get(game.visitor_team.abbreviation, 'nba') }}.png"
+                                                alt="{{ game.visitor_team.full_name }} logo"
+                                                class="game-team-logo"
+                                                loading="lazy"
+                                            >
+
+                                            <span>{{ game.visitor_team.abbreviation }}</span>
+                                            <strong>{{ game.visitor_team.full_name }}</strong>
+
+                                        </div>
+
+
+                                        <div class="team">
+
+                                            <img
+                                                src="https://a.espncdn.com/i/teamlogos/nba/500/{{ logo_codes.get(game.home_team.abbreviation, 'nba') }}.png"
+                                                alt="{{ game.home_team.full_name }} logo"
+                                                class="game-team-logo"
+                                                loading="lazy"
+                                            >
+
+                                            <span>{{ game.home_team.abbreviation }}</span>
+                                            <strong>{{ game.home_team.full_name }}</strong>
+
+                                        </div>
+
+
+                                        <div class="game-status">
+                                            <span>SCHEDULED</span>
+
+                                            {% if game.local_date and game.local_time %}
+                                                <p>{{ game.local_date }} | {{ game.local_time }} (SAST)</p>
+                                            {% endif %}
+                                        </div>
+
+                                    </div>
+
+                                {% endfor %}
+
+                            </div>
+
+                        {% else %}
+
+                            <p>No upcoming fixtures found.</p>
+
+                        {% endif %}
+
+                    </section>
+
 
                 {% endif %}
 
@@ -161,6 +317,102 @@
         </div>
 
     </div>
+
+
+    <!-- GAME FILTER JAVASCRIPT -->
+    <script>
+
+        const filterButtons = document.querySelectorAll(".filter-btn");
+
+        const gameCards = document.querySelectorAll(".game-card");
+
+        const gameSections = document.querySelectorAll(".game-section");
+
+        const emptyMessage = document.getElementById("filter-empty-message");
+
+        const today = "{{ today.strftime('%d %B %Y') }}";
+
+
+        filterButtons.forEach(button => {
+
+            button.addEventListener("click", function () {
+
+                const selectedFilter = this.dataset.filter;
+
+
+                // Update active button
+                filterButtons.forEach(btn => {
+                    btn.classList.remove("active");
+                });
+
+                this.classList.add("active");
+
+
+                let visibleGames = 0;
+
+
+                // Filter individual games
+                gameCards.forEach(card => {
+
+                    const status = card.dataset.gameStatus;
+
+                    const gameDate = card.dataset.gameDate;
+
+                    let showGame = false;
+
+
+                    if (selectedFilter === "today") {
+
+                        showGame = gameDate === today;
+
+                    } else if (selectedFilter === "upcoming") {
+
+                        showGame = status === "upcoming";
+
+                    } else if (selectedFilter === "completed") {
+
+                        showGame = status === "completed";
+
+                    } else if (selectedFilter === "live") {
+
+                        showGame = status === "live";
+
+                    }
+
+
+                    card.style.display = showGame ? "" : "none";
+
+
+                    if (showGame) {
+                        visibleGames++;
+                    }
+
+                });
+
+
+                // Hide sections that have no visible games
+                gameSections.forEach(section => {
+
+                    const sectionCards = section.querySelectorAll(".game-card");
+
+                    const hasVisibleGames = Array.from(sectionCards).some(card => {
+                        return card.style.display !== "none";
+                    });
+
+                    section.style.display = hasVisibleGames ? "" : "none";
+
+                });
+
+
+                // Show message if no games match
+                emptyMessage.style.display =
+                    visibleGames === 0 ? "block" : "none";
+
+            });
+
+        });
+
+    </script>
 
 </body>
 </html>
