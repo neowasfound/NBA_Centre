@@ -19,8 +19,6 @@
     </div>
 
     <nav>
-        <p class="nav-heading">MENU</p>
-
         <a href="/games" class="nav-link">Games</a>
         <a href="/teams" class="nav-link">Teams</a>
         <a href="/players" class="nav-link active">Players</a>
@@ -33,7 +31,6 @@
 
         <header class="topbar">
             <h1>Players</h1>
-            <p>Explore NBA players</p>
         </header>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
@@ -47,11 +44,6 @@
         {% endwith %}
 
         <section class="players-section">
-
-            <div class="section-header">
-                <h2>Player Directory</h2>
-                <p>Search through the NBA player database.</p>
-            </div>
 
             <form action="/players" method="GET" class="player-search-form">
 

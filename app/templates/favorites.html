@@ -19,8 +19,6 @@
     </div>
 
     <nav>
-        <p class="nav-heading">MENU</p>
-
 
         <a href="/games" class="nav-link">Games</a>
         <a href="/teams" class="nav-link">Teams</a>
@@ -33,8 +31,7 @@
     <main class="main-content">
 
         <header class="topbar">
-            <h1>My Favorites</h1>
-            <p>Your saved NBA teams and players.</p>
+            <h1>Favorites</h1>
         </header>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
@@ -50,8 +47,7 @@
         <section class="games-section">
 
             <div class="section-header">
-                <h2>Saved Items</h2>
-                <p>{{ favorite_items|length }} favorite(s) saved.</p>
+                <p>{{ favorite_items|length }} saved</p>
             </div>
 
             {% if favorite_items %}

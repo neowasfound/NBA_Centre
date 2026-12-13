@@ -1,5 +1,6 @@
 import os
 import requests
+import time
 
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -20,7 +21,6 @@ def get_api_headers():
     return {
         "Authorization": api_key
     }
-
 
 
 # GAMES
@@ -83,7 +83,6 @@ def get_games(date=None, start_date=None, end_date=None):
     return games
 
 
-
 # TEAMS
 # Cache the team directory for 24 hours.
 
@@ -108,6 +107,75 @@ def get_teams():
     ]
 
     return current_teams
+
+
+# SEASON GAMES
+# Retrieve completed regular-season games.
+# Cache results for 15 minutes.
+
+@cached(cache=TTLCache(maxsize=1, ttl=900))
+def get_season_games(season=2026):
+
+    headers = get_api_headers()
+
+    today = datetime.now(
+        ZoneInfo("Africa/Johannesburg")
+    ).date().isoformat()
+
+    games = []
+    cursor = None
+
+    while True:
+
+        params = {
+            "seasons[]": season,
+            "season_type": "regular",
+            "per_page": 100,
+            "end_date": today
+        }
+
+        if cursor:
+            time.sleep(12)
+            params["cursor"] = cursor
+
+        for attempt in range(3):
+
+            try:
+                response = requests.get(
+                    f"{BASE_URL}/games",
+                    headers=headers,
+                    params=params,
+                    timeout=30
+                )
+
+                response.raise_for_status()
+                break
+
+            except requests.exceptions.RequestException:
+
+                if attempt == 2:
+                    raise
+
+                time.sleep(5)
+
+        data = response.json()
+
+        games.extend(data["data"])
+
+        cursor = data.get("meta", {}).get("next_cursor")
+
+        if not cursor:
+            break
+
+    completed_games = [
+        game for game in games
+        if game.get("status_state") == "final"
+        and not game.get("postseason", False)
+        and not game.get("postponed", False)
+        and game.get("date", "") <= today
+    ]
+
+    return completed_games
 
 
 # PLAYERS

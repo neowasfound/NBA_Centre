@@ -1,3 +1,4 @@
+
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -11,15 +12,24 @@ from app.nba_api import (
     get_players,
     get_espn_headshot,
     get_player,
-    get_team
+    get_team,
+    get_season_games
 )
 
+from app.standings import (
+    calculate_team_records,
+    get_postseason_eligible_teams,
+    calculate_postseason_records,
+    mark_division_leaders,
+    get_conference_standings
+)
 
 main = Blueprint("main", __name__)
 
 
 @main.route("/")
 def home():
+
     return redirect(url_for("main.games_page"))
 
 
@@ -85,6 +95,21 @@ def teams_page():
 
     try:
         teams = get_teams()
+        games = get_season_games()
+
+        records = calculate_team_records(games, teams)
+
+        eligible_team_ids = get_postseason_eligible_teams(records)
+
+        records = calculate_postseason_records(
+            games,
+            records,
+            eligible_team_ids
+        )
+
+        records = mark_division_leaders(records)
+
+        standings = get_conference_standings(records)
 
         eastern_teams = [
             team for team in teams
@@ -102,6 +127,7 @@ def teams_page():
         teams = []
         eastern_teams = []
         western_teams = []
+        standings = {}
         error = str(e)
 
     return render_template(
@@ -109,6 +135,7 @@ def teams_page():
         teams=teams,
         eastern_teams=eastern_teams,
         western_teams=western_teams,
+        standings=standings,
         error=error
     )
 

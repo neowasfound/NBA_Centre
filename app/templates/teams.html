@@ -11,29 +11,26 @@
 
 <div class="dashboard-container">
 
-<aside class="sidebar">
+    <aside class="sidebar">
 
-    <div class="logo">
-        <img src="{{ url_for('static', filename='images/nba-logo.svg') }}" alt="NBA logo" class="nba-logo">
-        <h2>NBA <span>Centre</span></h2>
-    </div>
+        <div class="logo">
+            <img src="{{ url_for('static', filename='images/nba-logo.svg') }}" alt="NBA logo" class="nba-logo">
+            <h2>NBA <span>Centre</span></h2>
+        </div>
 
-    <nav>
-        <p class="nav-heading">MENU</p>
+        <nav>
+            <a href="/games" class="nav-link">Games</a>
+            <a href="/teams" class="nav-link active">Teams</a>
+            <a href="/players" class="nav-link">Players</a>
+            <a href="/favorites" class="nav-link">Favorites</a>
+        </nav>
 
-        <a href="/games" class="nav-link">Games</a>
-        <a href="/teams" class="nav-link active">Teams</a>
-        <a href="/players" class="nav-link">Players</a>
-        <a href="/favorites" class="nav-link">Favorites</a>
-    </nav>
-
-</aside>
+    </aside>
 
     <main class="main-content">
 
         <header class="topbar">
-            <h1>NBA Teams</h1>
-            <p>Explore all 30 NBA teams.</p>
+            <h1>Teams</h1>
         </header>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
@@ -49,16 +46,107 @@
         {% if error %}
 
             <p class="error-message">
-                Unable to retrieve teams: {{ error }}
+                Unable to retrieve teams and standings: {{ error }}
             </p>
 
         {% else %}
 
+            <!-- NBA STANDINGS -->
+
+            <section class="standings-section">
+
+                <div class="section-header">
+                    <div>
+                        <h2>Standings</h2>
+                    </div>
+                </div>
+
+                {% for conference in ["East", "West"] %}
+
+                    <div class="standings-table-container">
+
+                        <h3>{{ conference }}ern Conference</h3>
+
+                        <div class="table-responsive">
+
+                            <table class="standings-table">
+
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Team</th>
+                                        <th>W</th>
+                                        <th>L</th>
+                                        <th>Win %</th>
+                                        <th>GB</th>
+                                        <th>Point Diff.</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    {% for team in standings[conference] %}
+
+                                        <tr>
+
+                                            <td>{{ loop.index }}</td>
+
+                                            <td class="standings-team-name">
+                                                {{ team.name }}
+                                            </td>
+
+                                            <td>{{ team.wins }}</td>
+                                            <td>{{ team.losses }}</td>
+
+                                            <td>
+                                                {{ "%.3f"|format(team.win_pct) }}
+                                            </td>
+
+                                            <td>
+                                                {% set conference_teams = standings[conference] %}
+                                                {% set leader = conference_teams[0] %}
+
+                                                {% if loop.first %}
+                                                    -
+                                                {% else %}
+                                                    {{ "%.1f"|format(((leader.wins - team.wins) + (team.losses - leader.losses)) / 2) }}
+                                                {% endif %}
+                                            </td>
+
+                                            <td>
+                                                {% if team.point_diff > 0 %}+{% endif %}{{ team.point_diff }}
+                                            </td>
+
+                                        </tr>
+
+                                    {% else %}
+
+                                        <tr>
+                                            <td colspan="7">No standings available.</td>
+                                        </tr>
+
+                                    {% endfor %}
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+
+            </section>
+
+
+            <!-- EASTERN CONFERENCE TEAMS -->
+
             <section class="teams-section">
 
                 <div class="section-header">
-                    <h2>Eastern Conference</h2>
-                    <p>15 teams</p>
+                    <h2>Eastern Conference Teams</h2>
                 </div>
 
                 <div class="teams-grid">
@@ -79,6 +167,7 @@
                                 >
 
                                 <h3>{{ team.full_name }}</h3>
+
                                 <p>{{ team.division }} Division</p>
 
                                 <span class="view-profile">
@@ -92,6 +181,7 @@
                                 method="POST"
                                 class="favorite-form"
                             >
+
                                 <input type="hidden" name="item_type" value="team">
                                 <input type="hidden" name="item_id" value="{{ team.id }}">
                                 <input type="hidden" name="item_name" value="{{ team.full_name }}">
@@ -100,6 +190,7 @@
                                 <button type="submit" class="add-favorite">
                                     + Add to Favorites
                                 </button>
+
                             </form>
 
                         </div>
@@ -110,11 +201,13 @@
 
             </section>
 
+
+            <!-- WESTERN CONFERENCE TEAMS -->
+
             <section class="teams-section">
 
                 <div class="section-header">
-                    <h2>Western Conference</h2>
-                    <p>15 teams</p>
+                    <h2>Western Conference Teams</h2>
                 </div>
 
                 <div class="teams-grid">
@@ -135,6 +228,7 @@
                                 >
 
                                 <h3>{{ team.full_name }}</h3>
+
                                 <p>{{ team.division }} Division</p>
 
                                 <span class="view-profile">
@@ -148,6 +242,7 @@
                                 method="POST"
                                 class="favorite-form"
                             >
+
                                 <input type="hidden" name="item_type" value="team">
                                 <input type="hidden" name="item_id" value="{{ team.id }}">
                                 <input type="hidden" name="item_name" value="{{ team.full_name }}">
@@ -156,6 +251,7 @@
                                 <button type="submit" class="add-favorite">
                                     + Add to Favorites
                                 </button>
+
                             </form>
 
                         </div>
