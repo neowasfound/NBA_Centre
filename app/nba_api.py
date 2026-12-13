@@ -1,8 +1,10 @@
+
 import os
 import requests
 import time
 
 from datetime import datetime
+from email.utils import parsedate_to_datetime
 from zoneinfo import ZoneInfo
 from functools import lru_cache
 from cachetools import TTLCache, cached
@@ -21,6 +23,30 @@ def get_api_headers():
     return {
         "Authorization": api_key
     }
+
+
+def get_retry_delay(response, default=12):
+
+    retry_after = response.headers.get("Retry-After")
+
+    if not retry_after:
+        return default
+
+    try:
+        return max(float(retry_after), default)
+
+    except ValueError:
+        try:
+            retry_date = parsedate_to_datetime(retry_after)
+
+            seconds = (
+                retry_date - datetime.now(retry_date.tzinfo)
+            ).total_seconds()
+
+            return max(seconds, default)
+
+        except (TypeError, ValueError):
+            return default
 
 
 # GAMES
@@ -111,9 +137,10 @@ def get_teams():
 
 # SEASON GAMES
 # Retrieve completed regular-season games.
-# Cache results for 15 minutes.
+# Cache results for 6 hours.
+# Respect API rate limits between paginated requests.
 
-@cached(cache=TTLCache(maxsize=1, ttl=900))
+@cached(cache=TTLCache(maxsize=1, ttl=21600))
 def get_season_games(season=2026):
 
     headers = get_api_headers()
@@ -124,6 +151,7 @@ def get_season_games(season=2026):
 
     games = []
     cursor = None
+    first_request = True
 
     while True:
 
@@ -135,8 +163,13 @@ def get_season_games(season=2026):
         }
 
         if cursor:
-            time.sleep(12)
             params["cursor"] = cursor
+
+        # Stay within the free API request limit.
+        if not first_request:
+            time.sleep(12)
+
+        first_request = False
 
         for attempt in range(3):
 
@@ -145,8 +178,18 @@ def get_season_games(season=2026):
                     f"{BASE_URL}/games",
                     headers=headers,
                     params=params,
-                    timeout=30
+                    timeout=20
                 )
+
+                if response.status_code == 429:
+
+                    if attempt == 2:
+                        response.raise_for_status()
+
+                    delay = get_retry_delay(response)
+
+                    time.sleep(delay)
+                    continue
 
                 response.raise_for_status()
                 break
@@ -156,11 +199,11 @@ def get_season_games(season=2026):
                 if attempt == 2:
                     raise
 
-                time.sleep(5)
+                time.sleep(5 * (attempt + 1))
 
         data = response.json()
 
-        games.extend(data["data"])
+        games.extend(data.get("data", []))
 
         cursor = data.get("meta", {}).get("next_cursor")
 
