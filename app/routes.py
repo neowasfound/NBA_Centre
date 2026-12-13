@@ -6,14 +6,17 @@ from zoneinfo import ZoneInfo
 from app import db
 from app.models import Favorite
 
+from app.data_store import (
+    get_saved_teams,
+    get_saved_season_games
+)
+
 from app.nba_api import (
     get_games,
-    get_teams,
     get_players,
     get_espn_headshot,
     get_player,
-    get_team,
-    get_season_games
+    get_team
 )
 
 from app.standings import (
@@ -94,8 +97,14 @@ def games_page():
 def teams_page():
 
     try:
-        teams = get_teams()
-        games = get_season_games()
+        teams = get_saved_teams()
+        games = get_saved_season_games()
+
+        if not teams or not games:
+            raise RuntimeError(
+                "NBA data has not been synced to the database yet. "
+                "Run python sync_database.py."
+            )
 
         records = calculate_team_records(games, teams)
 

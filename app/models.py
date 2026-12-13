@@ -18,3 +18,45 @@ class Favorite(db.Model):
             name="unique_favorite"
         ),
     )
+
+
+class NBATeam(db.Model):
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    api_id = db.Column(
+        db.Integer,
+        unique=True,
+        nullable=False
+    )
+
+    data = db.Column(
+        db.JSON,
+        nullable=False
+    )
+
+
+class NBAGame(db.Model):
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    api_id = db.Column(
+        db.Integer,
+        unique=True,
+        nullable=False
+    )
+
+    season = db.Column(
+        db.Integer,
+        nullable=False
+    )
+
+    game_date = db.Column(
+        db.String(10),
+        nullable=False
+    )
+
+    data = db.Column(
+        db.JSON,
+        nullable=False
+    )
