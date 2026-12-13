@@ -52,34 +52,50 @@ def get_retry_delay(response, default=12):
 # GAMES
 # Cache game schedules and scores for 60 seconds.
 
+
 @cached(cache=TTLCache(maxsize=20, ttl=60))
 def get_games(date=None, start_date=None, end_date=None):
 
     headers = get_api_headers()
 
-    params = {
-        "per_page": 100
-    }
+    games = []
+    cursor = None
 
-    if date:
-        params["dates[]"] = date
+    while True:
 
-    if start_date:
-        params["start_date"] = start_date
+        params = {
+            "per_page": 100
+        }
 
-    if end_date:
-        params["end_date"] = end_date
+        if date:
+            params["dates[]"] = date
 
-    response = requests.get(
-        f"{BASE_URL}/games",
-        headers=headers,
-        params=params,
-        timeout=30
-    )
+        if start_date:
+            params["start_date"] = start_date
 
-    response.raise_for_status()
+        if end_date:
+            params["end_date"] = end_date
 
-    games = response.json()["data"]
+        if cursor:
+            params["cursor"] = cursor
+
+        response = requests.get(
+            f"{BASE_URL}/games",
+            headers=headers,
+            params=params,
+            timeout=30
+        )
+
+        response.raise_for_status()
+
+        data = response.json()
+
+        games.extend(data.get("data", []))
+
+        cursor = data.get("meta", {}).get("next_cursor")
+
+        if not cursor:
+            break
 
     for game in games:
 
@@ -107,6 +123,7 @@ def get_games(date=None, start_date=None, end_date=None):
             game["local_time"] = None
 
     return games
+
 
 
 # TEAMS

@@ -22,3 +22,5 @@ if __name__ == "__main__":
 
             print("\nDatabase sync failed.")
             print(str(e))
+
+            raise
