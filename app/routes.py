@@ -38,6 +38,7 @@ def home():
 
 # GAMES
 
+
 @main.route("/games")
 def games_page():
 
@@ -49,14 +50,31 @@ def games_page():
     next_week = today + timedelta(days=7)
 
     try:
+
+        # Retrieve recent completed games from Neon.
+        saved_games = get_saved_season_games()
+
+        recent_results = [
+            game for game in saved_games
+            if last_week.isoformat()
+            <= game.get("date", "")[:10]
+            <= today.isoformat()
+        ]
+
+        # Fetch today's and upcoming games from the API.
         games = get_games(
-            start_date=last_week.isoformat(),
+            start_date=today.isoformat(),
             end_date=next_week.isoformat()
         )
 
         live_games = []
-        recent_results = []
         upcoming_games = []
+
+        # Use a dictionary to prevent duplicate results.
+        recent_results_by_id = {
+            game["id"]: game
+            for game in recent_results
+        }
 
         for game in games:
 
@@ -65,15 +83,22 @@ def games_page():
             if status == "in_progress":
                 live_games.append(game)
 
-            elif status == "final":
-                recent_results.append(game)
-
             elif status == "scheduled":
                 upcoming_games.append(game)
+
+            elif status == "final":
+                recent_results_by_id[game["id"]] = game
+
+        recent_results = sorted(
+            recent_results_by_id.values(),
+            key=lambda game: game.get("date", ""),
+            reverse=True
+        )
 
         error = None
 
     except Exception as e:
+
         games = []
         live_games = []
         recent_results = []

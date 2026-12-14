@@ -129,33 +129,104 @@ def get_games(date=None, start_date=None, end_date=None):
 # TEAMS
 # Cache the team directory for 24 hours.
 
-@cached(cache=TTLCache(maxsize=1, ttl=86400))
-def get_teams():
+@cached(cache=TTLCache(maxsize=20, ttl=60))
+def get_games(date=None, start_date=None, end_date=None):
 
     headers = get_api_headers()
 
-    response = requests.get(
-        f"{BASE_URL}/teams",
-        headers=headers,
-        timeout=30
-    )
+    games = []
+    cursor = None
+    first_request = True
 
-    response.raise_for_status()
+    while True:
 
-    teams = response.json()["data"]
+        params = {
+            "per_page": 100
+        }
 
-    current_teams = [
-        team for team in teams
-        if team.get("conference", "").strip() in ["East", "West"]
-    ]
+        if date:
+            params["dates[]"] = date
 
-    return current_teams
+        if start_date:
+            params["start_date"] = start_date
 
+        if end_date:
+            params["end_date"] = end_date
 
-# SEASON GAMES
-# Retrieve completed regular-season games.
-# Cache results for 6 hours.
-# Respect API rate limits between paginated requests.
+        if cursor:
+            params["cursor"] = cursor
+
+        # Respect the free API request limit between pages.
+        if not first_request:
+            time.sleep(12)
+
+        first_request = False
+
+        for attempt in range(3):
+
+            try:
+                response = requests.get(
+                    f"{BASE_URL}/games",
+                    headers=headers,
+                    params=params,
+                    timeout=30
+                )
+
+                if response.status_code == 429:
+
+                    if attempt == 2:
+                        response.raise_for_status()
+
+                    delay = get_retry_delay(response)
+                    time.sleep(delay)
+                    continue
+
+                response.raise_for_status()
+                break
+
+            except requests.exceptions.RequestException:
+
+                if attempt == 2:
+                    raise
+
+                time.sleep(5 * (attempt + 1))
+
+        data = response.json()
+
+        games.extend(data.get("data", []))
+
+        cursor = data.get("meta", {}).get("next_cursor")
+
+        if not cursor:
+            break
+
+    # Convert game times to South African time.
+    for game in games:
+
+        game_datetime = game.get("datetime")
+
+        try:
+            parsed_datetime = datetime.fromisoformat(
+                game_datetime.replace("Z", "+00:00")
+            )
+
+            if parsed_datetime.tzinfo is None:
+                parsed_datetime = parsed_datetime.replace(
+                    tzinfo=ZoneInfo("UTC")
+                )
+
+            local_time = parsed_datetime.astimezone(
+                ZoneInfo("Africa/Johannesburg")
+            )
+
+            game["local_date"] = local_time.strftime("%d %B %Y")
+            game["local_time"] = local_time.strftime("%H:%M")
+
+        except (ValueError, AttributeError, TypeError):
+            game["local_date"] = None
+            game["local_time"] = None
+
+    return games
 
 @cached(cache=TTLCache(maxsize=1, ttl=21600))
 def get_season_games(season=2026):
