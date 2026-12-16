@@ -179,12 +179,26 @@ a {
 }
 
 .nav-link {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 13px;
     padding: 13px 15px;
     margin-bottom: 8px;
     color: #aaaaaa;
     border-radius: 6px;
     transition: 0.2s;
+    text-decoration: none;
+}
+
+.nav-icon {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .nav-link:hover,

@@ -1,4 +1,3 @@
-
 import os
 import requests
 import time
@@ -51,83 +50,7 @@ def get_retry_delay(response, default=12):
 
 # GAMES
 # Cache game schedules and scores for 60 seconds.
-
-
-@cached(cache=TTLCache(maxsize=20, ttl=60))
-def get_games(date=None, start_date=None, end_date=None):
-
-    headers = get_api_headers()
-
-    games = []
-    cursor = None
-
-    while True:
-
-        params = {
-            "per_page": 100
-        }
-
-        if date:
-            params["dates[]"] = date
-
-        if start_date:
-            params["start_date"] = start_date
-
-        if end_date:
-            params["end_date"] = end_date
-
-        if cursor:
-            params["cursor"] = cursor
-
-        response = requests.get(
-            f"{BASE_URL}/games",
-            headers=headers,
-            params=params,
-            timeout=30
-        )
-
-        response.raise_for_status()
-
-        data = response.json()
-
-        games.extend(data.get("data", []))
-
-        cursor = data.get("meta", {}).get("next_cursor")
-
-        if not cursor:
-            break
-
-    for game in games:
-
-        game_datetime = game.get("datetime")
-
-        try:
-            parsed_datetime = datetime.fromisoformat(
-                game_datetime.replace("Z", "+00:00")
-            )
-
-            if parsed_datetime.tzinfo is None:
-                parsed_datetime = parsed_datetime.replace(
-                    tzinfo=ZoneInfo("UTC")
-                )
-
-            local_time = parsed_datetime.astimezone(
-                ZoneInfo("Africa/Johannesburg")
-            )
-
-            game["local_date"] = local_time.strftime("%d %B %Y")
-            game["local_time"] = local_time.strftime("%H:%M")
-
-        except (ValueError, AttributeError, TypeError):
-            game["local_date"] = None
-            game["local_time"] = None
-
-    return games
-
-
-
-# TEAMS
-# Cache the team directory for 24 hours.
+# Include retries for API rate limits and temporary failures.
 
 @cached(cache=TTLCache(maxsize=20, ttl=60))
 def get_games(date=None, start_date=None, end_date=None):
@@ -228,6 +151,38 @@ def get_games(date=None, start_date=None, end_date=None):
 
     return games
 
+
+# TEAMS
+# Cache the team directory for 24 hours.
+
+@cached(cache=TTLCache(maxsize=1, ttl=86400))
+def get_teams():
+
+    headers = get_api_headers()
+
+    response = requests.get(
+        f"{BASE_URL}/teams",
+        headers=headers,
+        timeout=30
+    )
+
+    response.raise_for_status()
+
+    teams = response.json()["data"]
+
+    current_teams = [
+        team for team in teams
+        if team.get("conference", "").strip() in ["East", "West"]
+    ]
+
+    return current_teams
+
+
+# SEASON GAMES
+# Retrieve completed regular-season games.
+# Cache results for 6 hours.
+# Respect API rate limits between paginated requests.
+
 @cached(cache=TTLCache(maxsize=1, ttl=21600))
 def get_season_games(season=2026):
 
@@ -275,7 +230,6 @@ def get_season_games(season=2026):
                         response.raise_for_status()
 
                     delay = get_retry_delay(response)
-
                     time.sleep(delay)
                     continue
 
