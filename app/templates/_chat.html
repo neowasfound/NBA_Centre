@@ -1,0 +1,29 @@
+<div class="nba-chat" data-chat-url="{{ url_for('chat.chat_message') }}">
+    <button type="button" class="chat-launcher" aria-expanded="false" aria-controls="nba-chat-panel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H5l1.5-3.5A8.5 8.5 0 1 1 21 11.5Z"/></svg>
+        <span>NBA Assistant</span>
+    </button>
+    <section class="chat-panel" id="nba-chat-panel" aria-label="NBA Assistant" hidden>
+        <header class="chat-header">
+            <div><strong>NBA Assistant</strong><p>{% if chat_ai_enabled %}AI assisted · NBA data{% elif config.get('CHAT_PREVIEW_MODE') %}Sample data preview{% else %}NBA data assistant{% endif %}</p></div>
+            <div class="chat-actions">
+                <button type="button" class="chat-reset">Reset</button>
+                <button type="button" class="chat-close" aria-label="Close chat">×</button>
+            </div>
+        </header>
+        <div class="chat-messages" role="log" aria-live="polite" aria-relevant="additions">
+            <p class="chat-bubble bot">Hi! Ask me about NBA games, standings, teams or players.</p>
+        </div>
+        <div class="chat-suggestions" aria-label="Suggested questions">
+            <button type="button">Today's games</button>
+            <button type="button">Lakers next game</button>
+            <button type="button">East standings</button>
+        </div>
+        <form class="chat-form">
+            <label class="chat-sr-only" for="chat-input">Your message</label>
+            <input id="chat-input" name="message" maxlength="300" placeholder="Ask about the NBA…" autocomplete="off" required>
+            <button type="submit">Send</button>
+        </form>
+    </section>
+</div>
+<script src="{{ url_for('static', filename='js/chat.js') }}" defer></script>

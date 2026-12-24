@@ -16,6 +16,8 @@ def create_app():
 
     from app.routes import main
     app.register_blueprint(main)
+    from app.chat import chat
+    app.register_blueprint(chat)
 
     from app.models import Favorite
 
