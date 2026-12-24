@@ -8,12 +8,49 @@ I built this project to explore how external APIs, databases and cloud services 
 
 ## Features
 
+- **NBA Assistant:** A floating, rule-based chat widget for scores, fixtures,
+  standings, team comparisons and player profiles. Try “Compare Lakers and Celtics”,
+  “Lakers next game” or “Find LeBron James”. Follow up with “What is their record?”
+  or “How tall is he?” The widget remembers the last team or player during the
+  open page session. Reset clears the conversation. It uses the existing NBA
+  data sources and does not require a separate AI API.
+
 - **Games:** Browse live games, recent results and upcoming fixtures.
 - **Teams:** Explore NBA teams and conference standings.
 - **Players:** Browse NBA players and individual player information.
 - **Favourites:** Save favourite teams and players.
 - **Standings:** Calculate team records and conference positions using stored game data.
 - **Local time:** Display game dates and times in South African time (SAST).
+
+### Chat tests
+
+Run `python -m unittest discover -s tests -v` from the project root.
+The tests use sample data and do not require an NBA API connection.
+
+### Optional AI for NBA Assistant
+
+The assistant works with stored NBA data and falls back to ESPN's public feeds
+when stored data is unavailable. These public feeds are unofficial and may
+change. Standings and game results are fetched and cached briefly.
+
+For local AI, run a compatible llama.cpp server with an instruction model, then
+set `LOCAL_AI_URL` to its chat completions URL before starting Flask. For example
+on Windows with a local server on port 8087
+
+```powershell
+$env:LOCAL_AI_URL = "http://127.0.0.1:8087/v1/chat/completions"
+python run.py
+```
+
+Alternatively, set `GROQ_API_KEY` to use Groq's hosted API. The default model
+is `openai/gpt-oss-20b` and can be changed with `GROQ_MODEL`. Groq offers a
+rate-limited free tier. Check your account's limits before enabling it on a
+public site. A local server uses your own hardware and must be reachable by
+the Flask process. Render cannot reach a server on your PC through localhost.
+
+AI interprets questions and can explain general basketball concepts. Current
+scores and standings come from data sources. If the model is unavailable, the
+assistant falls back to its built-in question handling.
 
 ## Technology Stack
 

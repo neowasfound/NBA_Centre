@@ -7,6 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ player.first_name }} {{ player.last_name }} | NBA Centre</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/chat.css') }}">
 </head>
 
 <body>
@@ -135,5 +136,6 @@
 
 </div>
 
+    {% include '_chat.html' %}
 </body>
 </html>
