@@ -1,82 +1,66 @@
 # NBA Centre
 
-NBA Centre is a web application for exploring NBA teams, players, game schedules, live scores and recent results.
+NBA Centre is a full-stack NBA web application for exploring teams, players, game schedules, live scores, recent results and conference standings. It also includes an interactive NBA Assistant that combines application data with optional AI-powered question interpretation and basketball explanations.
 
-I built this project to explore how external APIs, databases and cloud services can work together in a practical web application. It also gives me an opportunity to develop my Python, backend development and cloud engineering skills.
+**Live application:** https://nba-centre.onrender.com  
+**Repository:** https://github.com/neowasfound/NBA_Centre
 
-**Live application:** https://nba-centre.onrender.com
+I built this project to practise backend and application development, external API integration, relational database design, cloud deployment and AI integration in a working application.
 
 ## Features
 
-- **NBA Assistant:** A floating, rule-based chat widget for scores, fixtures,
-  standings, team comparisons and player profiles. Try “Compare Lakers and Celtics”,
-  “Lakers next game” or “Find LeBron James”. Follow up with “What is their record?”
-  or “How tall is he?” The widget remembers the last team or player during the
-  open page session. Reset clears the conversation. It uses the existing NBA
-  data sources and does not require a separate AI API.
-
 - **Games:** Browse live games, recent results and upcoming fixtures.
-- **Teams:** Explore NBA teams and conference standings.
-- **Players:** Browse NBA players and individual player information.
-- **Favourites:** Save favourite teams and players.
-- **Standings:** Calculate team records and conference positions using stored game data.
-- **Local time:** Display game dates and times in South African time (SAST).
+- **Teams and standings:** Explore NBA teams, conference standings, team records and individual team pages.
+- **Players:** Search and browse NBA players and view player profiles.
+- **Favourites:** Save and manage favourite teams and players.
+- **NBA Assistant:** Use the chat widget available across application pages to ask about teams, players, games, records and standings, or ask general basketball questions. It supports follow-up questions using short-lived conversation context.
+- **South African time:** Game dates and times are displayed in South African Standard Time (SAST).
 
-### Chat tests
+## NBA Assistant and AI Integration
 
-Run `python -m unittest discover -s tests -v` from the project root.
-The tests use sample data and do not require an NBA API connection.
+The assistant uses a hybrid approach: application code retrieves and formats NBA information, while an optional language model helps interpret natural-language questions and explain basketball concepts.
 
-### Optional AI for NBA Assistant
+- **NBA data:** Team, player, game and standings answers are handled by the application's data and query logic. The assistant uses stored NBA data where available and can fall back to ESPN's public feeds when needed.
+- **Hosted AI:** Groq can interpret less direct questions and provide explanations of basketball concepts. The default model is `openai/gpt-oss-20b`; it can be changed with `GROQ_MODEL`.
+- **Local AI (optional):** A compatible llama.cpp server can be used instead by setting `LOCAL_AI_URL` to its chat-completions endpoint.
+- **Fallback behaviour:** The assistant's built-in question handling remains available when an AI provider is not configured or cannot be reached.
+- **Data accuracy:** The language model is not the source of current scores or standings. The application retrieves those from its data sources rather than asking the model to invent them.
 
-The assistant works with stored NBA data and falls back to ESPN's public feeds
-when stored data is unavailable. These public feeds are unofficial and may
-change. Standings and game results are fetched and cached briefly.
+Groq is optional. Without `GROQ_API_KEY` or `LOCAL_AI_URL`, the assistant continues to handle supported NBA questions using its built-in logic.
 
-For local AI, run a compatible llama.cpp server with an instruction model, then
-set `LOCAL_AI_URL` to its chat completions URL before starting Flask. For example
-on Windows with a local server on port 8087
+### Example questions
 
-```powershell
-$env:LOCAL_AI_URL = "http://127.0.0.1:8087/v1/chat/completions"
-python run.py
-```
-
-Alternatively, set `GROQ_API_KEY` to use Groq's hosted API. The default model
-is `openai/gpt-oss-20b` and can be changed with `GROQ_MODEL`. Groq offers a
-rate-limited free tier. Check your account's limits before enabling it on a
-public site. A local server uses your own hardware and must be reachable by
-the Flask process. Render cannot reach a server on your PC through localhost.
-
-AI interprets questions and can explain general basketball concepts. Current
-scores and standings come from data sources. If the model is unavailable, the
-assistant falls back to its built-in question handling.
+- "Compare Lakers and Celtics"
+- "What is the Lakers' next game?"
+- "Show the West standings"
+- "Find LeBron James"
+- "Explain the salary cap"
 
 ## Technology Stack
 
-| Component | Technology |
+| Area | Technologies |
 |---|---|
 | Backend | Python, Flask |
 | Frontend | HTML, CSS, JavaScript |
-| Database | PostgreSQL (Neon) |
-| ORM | Flask-SQLAlchemy |
-| External API | BALLDONTLIE NBA API |
-| Images | ESPN assets |
+| Database | PostgreSQL, Neon |
+| ORM | Flask-SQLAlchemy, SQLAlchemy |
+| NBA data | BALLDONTLIE NBA API, ESPN public feeds |
+| AI integration | Groq API, optional local llama.cpp server |
+| HTTP requests and caching | Requests, CacheTools |
 | Hosting | Render |
 | Automation | GitHub Actions |
-| Version control | Git and GitHub |
+| Testing and version control | Python unittest, Git, GitHub |
 
 ## How It Works
 
-NBA Centre combines external NBA data with persistent database storage.
+NBA Centre combines external NBA data, persistent storage and application-side processing.
 
-- The BALLDONTLIE API provides team, player and game information.
-- Team information and completed game results are stored in Neon PostgreSQL.
-- GitHub Actions runs a Python synchronisation script every six hours.
-- The Teams page reads stored data and calculates standings locally.
-- The Games page retrieves recent completed results from the database and fetches today's and upcoming games from the API.
-- Game API responses are cached for 60 seconds to reduce repeated requests.
-- API requests include retry handling for rate-limit responses.
+1. The BALLDONTLIE API supplies team, player and game information.
+2. Team information and completed game data are stored in a Neon PostgreSQL database.
+3. A GitHub Actions workflow runs the database synchronisation script every six hours.
+4. The application reads stored data for relevant pages and calculates standings from game results.
+5. Game API responses are cached to reduce repeated requests, and API requests include retry handling for rate limits.
+6. The NBA Assistant interprets questions, retrieves relevant information through the application's data logic and returns a response. When configured, Groq or a local model can assist with interpreting questions and explaining concepts.
 
 ## Running Locally
 
@@ -101,7 +85,7 @@ python -m venv venv
 
 Windows:
 
-```bash
+```powershell
 venv\Scripts\activate
 ```
 
@@ -118,11 +102,21 @@ Create a `.env` file in the project root:
 ```env
 BALLDONTLIE_API_KEY=your_api_key
 DATABASE_URL=your_postgresql_connection_string
+
+# Optional: enable hosted AI through Groq
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=openai/gpt-oss-20b
 ```
 
-Replace the example values with your own credentials.
+The Groq variables are optional. To use a compatible local llama.cpp server instead, configure `LOCAL_AI_URL` with its chat-completions endpoint:
 
-**Important:** Never commit your `.env` file, API keys or database credentials to GitHub.
+```env
+LOCAL_AI_URL=http://127.0.0.1:8087/v1/chat/completions
+```
+
+Use either Groq or a local provider. A local AI server must be reachable by the Flask process. A deployed Render service cannot reach a server running on your personal computer through `localhost`.
+
+**Security:** Never commit your `.env` file, API keys or database credentials. Configure production credentials as environment variables in Render.
 
 ### 5. Start the application
 
@@ -130,43 +124,50 @@ Replace the example values with your own credentials.
 python run.py
 ```
 
-Open the application:
+Open http://127.0.0.1:5000 in your browser.
 
-http://127.0.0.1:5000
+## Tests
+
+Run the test suite from the project root:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The chat tests use sample or mocked data and do not require live NBA API or Groq credentials.
 
 ## Database Synchronisation
 
-Data can be synchronised manually:
+Run a manual synchronisation with:
 
 ```bash
 python sync_database.py
 ```
 
-The project also uses GitHub Actions to run scheduled synchronisations every six hours.
-
-The workflow requires the following repository secrets:
+GitHub Actions also runs scheduled synchronisations every six hours. The workflow uses these repository secrets:
 
 - `DATABASE_URL`
 - `BALLDONTLIE_API_KEY`
 
 ## Deployment
 
-The application is hosted on Render, with Neon providing PostgreSQL database hosting.
+The application is deployed on Render and uses Neon for hosted PostgreSQL storage. Production configuration, including API keys and database credentials, is supplied through Render environment variables.
 
-GitHub is used for source control, while GitHub Actions handles scheduled NBA data synchronisation.
+GitHub Actions handles scheduled NBA data synchronisation.
 
 ## Project Direction
 
-NBA Centre is an ongoing project. The current focus is on building a functional application while developing practical experience with:
+NBA Centre is an ongoing project. Its development gives me practical experience with:
 
-- REST API integration
-- Relational database design and querying
-- Backend development with Flask
-- API rate-limit handling and caching
-- Automated background jobs
-- Cloud application hosting
-- Testing and monitoring
-- Software development practices
+- Backend development and application architecture
+- REST API integration and external data handling
+- PostgreSQL database design and ORM-based data access
+- Caching, retries and API rate-limit handling
+- Hosted AI integration and language-model-assisted query interpretation
+- Automated data synchronisation with GitHub Actions
+- Cloud deployment and environment-based configuration
+- Python testing and version control
 
+---
 
 GitHub: [@neowasfound](https://github.com/neowasfound)
