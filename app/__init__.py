@@ -19,9 +19,13 @@ def create_app():
     from app.chat import chat
     app.register_blueprint(chat)
 
-    from app.models import Favorite
+    # Import models so the CLI can create their tables when explicitly requested.
+    from app import models
 
-    with app.app_context():
+    @app.cli.command("init-db")
+    def init_db():
+        """Create missing database tables outside web server startup."""
         db.create_all()
+        print("Database tables are ready.")
 
     return app
