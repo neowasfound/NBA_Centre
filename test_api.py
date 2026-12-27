@@ -1,26 +1,25 @@
+"""Manual live API check. Run explicitly with python test_api.py."""
+import argparse
 
 from dotenv import load_dotenv
+
 from app.nba_api import get_games
 
-load_dotenv()
 
-test_date = "2026-12-10"
-
-try:
-    games = get_games(date=test_date)
-
-    print(f"NBA games for {test_date}")
-    print(f"Games retrieved: {len(games)}")
-
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("date", help="Game date in YYYY-MM-DD format")
+    args = parser.parse_args()
+    load_dotenv()
+    games = get_games(date=args.date)
+    print(f"Games for {args.date}: {len(games)}")
     for game in games:
         print(
-            f"{game['visitor_team']['abbreviation']} "
-            f"{game['visitor_team_score']} - "
-            f"{game['home_team_score']} "
-            f"{game['home_team']['abbreviation']} "
-            f"| {game['status']}"
+            f"{game['visitor_team']['abbreviation']} {game['visitor_team_score']} - "
+            f"{game['home_team_score']} {game['home_team']['abbreviation']} | "
+            f"{game.get('status_state', 'unknown')}"
         )
 
-except Exception as error:
-    print("API connection failed:")
-    print(error)
+
+if __name__ == "__main__":
+    main()
