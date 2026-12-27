@@ -4,8 +4,12 @@ import re
 from zoneinfo import ZoneInfo
 
 from flask import Blueprint, jsonify, request, url_for
+from sqlalchemy.exc import SQLAlchemyError
+from requests import RequestException
 
+from app import db
 from app.data_store import get_saved_teams, get_saved_season_games
+from app.chat_insights import requested_form_count, form_summary
 from app.nba_api import get_games, get_players, get_player
 from app.chat_data import (
     public_standings, public_team_directory, public_games, public_players, public_player_details, same_team,
@@ -26,6 +30,11 @@ CONCEPTS = {
     "net rating": "Net rating is offensive rating minus defensive rating, usually expressed as the point differential per 100 possessions.",
 }
 
+TEAM_NICKNAMES = {
+    "cavs": "CLE", "mavs": "DAL", "sixers": "PHI", "dubs": "GSW",
+    "wolves": "MIN", "blazers": "POR", "pels": "NOP", "clips": "LAC",
+}
+
 
 @chat.app_context_processor
 def chat_settings():
@@ -39,6 +48,24 @@ def games_for(start_date, end_date=None):
         return get_games(date=start_date)
     except Exception:
         return public_games(start_date, end_date)
+
+
+def saved_or_empty(loader):
+    try:
+        return loader()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return []
+
+
+def team_directory():
+    teams = saved_or_empty(get_saved_teams)
+    if teams:
+        return teams
+    try:
+        return public_team_directory()
+    except RequestException:
+        return []
 
 
 def reply_to(message, context=None):
@@ -61,7 +88,7 @@ def reply_to(message, context=None):
         if term in normalized:
             return answer(definition)
 
-    teams = get_saved_teams() or public_team_directory()
+    teams = team_directory()
     found = []
     for team in teams:
         name = team.get("full_name", "")
@@ -69,6 +96,7 @@ def reply_to(message, context=None):
         aliases = [name.lower(), name.lower().split()[-1] if name else ""]
         if abbr and abbr not in {"was", "no"}:
             aliases.append(abbr)
+        aliases.extend(nickname for nickname, code in TEAM_NICKNAMES.items() if code.lower() == abbr)
         city = team.get("city", "").lower()
         if city and sum(t.get("city", "").lower() == city for t in teams) == 1:
             aliases.append(city)
@@ -77,7 +105,8 @@ def reply_to(message, context=None):
         if positions:
             found.append((min(positions), team))
     found = [team for _, team in sorted(found, key=lambda item: item[0])]
-    if not found and words & {"their", "they", "them", "that", "its", "next", "last"}:
+    if not found and (words & {"their", "they", "them", "that", "its", "next", "last", "lately", "form", "streak",
+                               "better", "both", "compare"} or ("which" in words and words & {"wins", "higher", "more"})):
         ids = context.get("team_ids", [])
         if isinstance(ids, list):
             found = [team for id_ in ids[:2] for team in teams if team["id"] == id_]
@@ -89,7 +118,7 @@ def reply_to(message, context=None):
 
     def standings():
         nonlocal public_source
-        games = get_saved_season_games()
+        games = saved_or_empty(get_saved_season_games)
         if not teams or not games:
             public_source = True
             live = public_standings()
@@ -107,7 +136,29 @@ def reply_to(message, context=None):
             result["link"] = {"label": "ESPN standings", "url": "https://www.espn.com/nba/standings"}
         return result
 
-    if len(found) >= 2 and words & {"compare", "comparison", "versus", "vs", "against", "better", "ahead", "behind"}:
+    form_count = requested_form_count(normalized)
+    matchup = len(found) >= 2 and (
+        bool(re.search(r"\b(?:head to head|h2h|last time|who won|last game|last meeting)\b", normalized))
+        or (form_count is not None and bool(words & {"vs", "versus", "against"}))
+    )
+    if found and (form_count is not None or matchup):
+        games = saved_or_empty(get_saved_season_games)
+        source = ""
+        if not games:
+            today = datetime.now(ZoneInfo("Africa/Johannesburg")).date()
+            games = public_games((today - timedelta(days=7)).isoformat(), today.isoformat())
+            source = "\nSource: ESPN, last 8 calendar days."
+        last_meeting = bool(re.search(r"\b(?:last time|who won|last game|last meeting)\b", normalized))
+        count = form_count or (1 if last_meeting else 10)
+        selected = found[:1] if matchup else found[:2]
+        summaries = [form_summary(games, team, count, found[1] if matchup else None)
+                     for team in selected]
+        body = "\n\n".join(summary or f"No completed results available for {team['full_name']}."
+                          for team, summary in zip(selected, summaries))
+        return answer(body + source, "View games", "main.games_page", memory)
+
+    if len(found) >= 2 and (words & {"compare", "comparison", "versus", "vs", "against", "better", "ahead", "behind"}
+                            or ("which" in words and words & {"wins", "higher", "more", "record"})):
         ranked = standings()
         by_id = {t["id"]: t for conference in ranked.values() for t in conference}
         if not all(t["id"] in by_id for t in found[:2]):
@@ -116,6 +167,15 @@ def reply_to(message, context=None):
         for team in found[:2]:
             record = by_id[team["id"]]
             lines.append(f"{record['name']}: {record['wins']}-{record['losses']}, point diff {record['point_diff']:+}")
+        first, second = (by_id[team["id"]] for team in found[:2])
+        if "wins" in words and "more" in words:
+            leader = first if first["wins"] > second["wins"] else second if second["wins"] > first["wins"] else None
+            lines.append(f"Most wins: {leader['name']}." if leader else "Equal wins.")
+        totals = [record["wins"] + record["losses"] for record in (first, second)]
+        if all(totals):
+            a, b = first["wins"] / totals[0], second["wins"] / totals[1]
+            leader = first if a > b else second if b > a else None
+            lines.append(f"Higher win percentage: {leader['name']}." if leader else "Equal win percentages.")
         return standings_answer("Team comparison:\n" + "\n".join(lines), memory)
 
     if found and words & {"record", "rank", "ranking", "position", "standings", "standing", "wins", "losses"}:
@@ -133,7 +193,7 @@ def reply_to(message, context=None):
     if found and words & {"game", "games", "score", "scores", "fixture", "fixtures", "play", "playing", "result", "results", "next", "last"}:
         today = datetime.now(ZoneInfo("Africa/Johannesburg")).date()
         if words & {"last", "previous", "result", "results"}:
-            games = get_saved_season_games()
+            games = saved_or_empty(get_saved_season_games)
             if not games:
                 games = public_games((today - timedelta(days=7)).isoformat(), today.isoformat())
             heading = "Last result"
@@ -207,11 +267,14 @@ def reply_to(message, context=None):
             lines.append(f"Position: {position['displayName']}")
         return answer("\n".join(lines), memory=context)
 
-    if context.get("player_id") and words & {"he", "his", "him", "their", "height", "position", "team"}:
+    if context.get("player_id") and words & {"he", "his", "him", "their", "height", "position", "team", "weight", "age"}:
         player = get_player(context["player_id"])
         return player_answer(player, answer)
 
-    match = re.match(
+    attribute_match = re.match(
+        r"^(?:what is|what's)\s+(.+?)(?:'s|’s)\s+(?:height|weight|position|age|team)[?.!]*$", text
+    )
+    match = attribute_match or re.match(
         r"^(?:find|search(?: for)?|look up|player|who is|tell me about|stats for|"
         r"how tall is|what position is|what team is)\s+(.+?)[?.!]*$", text
     )
@@ -255,7 +318,7 @@ def player_answer(player, answer):
     team = (player.get("team") or {}).get("full_name") or "Team unavailable"
     details = [name, team]
     for label, key in (("Position", "position"), ("Height", "height"),
-                       ("Weight", "weight"), ("College", "college"), ("Country", "country")):
+                       ("Weight", "weight"), ("Age", "age"), ("College", "college"), ("Country", "country")):
         if player.get(key):
             details.append(f"{label}: {player[key]}")
     return answer("\n".join(details), "View player", "main.player_profile",
@@ -284,15 +347,17 @@ def chat_message():
                     return jsonify(direct)
             direct["mode"] = "data"
             return jsonify(direct)
-        if re.match(r"^(explain|what is|what are|what does|how does)\b", message.strip(), re.I):
+        data_words = set(re.findall(r"[a-z]+", message.lower())) & {
+            "score", "scores", "live", "today", "tomorrow", "standings", "record",
+            "rank", "game", "games", "next", "last", "compare", "stats", "find",
+            "points", "rebounds", "assists", "average", "averages", "height", "weight",
+            "age", "roster", "wins", "losses", "position",
+        }
+        if not data_words and re.match(r"^(explain|what is|what are|what does|how does)\b", message.strip(), re.I):
             explanation = explain(message)
             if explanation:
                 return jsonify({"text": explanation, "link": None, "context": context, "mode": "ai"})
         interpreted = interpret(message, ai_context)
-        data_words = set(re.findall(r"[a-z]+", message.lower())) & {
-            "score", "scores", "live", "today", "tomorrow", "standings", "record",
-            "rank", "game", "games", "next", "last", "compare", "stats", "find",
-        }
         followup = bool(context and set(re.findall(r"[a-z]+", message.lower())) &
                         {"he", "his", "him", "their", "they", "them"})
         if followup:
