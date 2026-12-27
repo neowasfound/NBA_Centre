@@ -61,11 +61,16 @@ def games_page():
             <= today.isoformat()
         ]
 
-        # Fetch today's and upcoming games from the API.
-        games = get_games(
-            start_date=today.isoformat(),
-            end_date=next_week.isoformat()
-        )
+        # Keep saved results visible if the live API is unavailable.
+        try:
+            games = get_games(
+                start_date=today.isoformat(),
+                end_date=next_week.isoformat()
+            )
+            error = None
+        except Exception:
+            games = []
+            error = "Live games are temporarily unavailable. Saved results are shown below."
 
         live_games = []
         upcoming_games = []
@@ -95,15 +100,13 @@ def games_page():
             reverse=True
         )
 
-        error = None
-
-    except Exception as e:
+    except Exception:
 
         games = []
         live_games = []
         recent_results = []
         upcoming_games = []
-        error = str(e)
+        error = "Game data is temporarily unavailable. Please try again later."
 
     return render_template(
         "games.html",
@@ -189,7 +192,8 @@ def players_page():
             cursor=cursor if cursor else None
         )
 
-        players = result["data"]
+        # Cached API responses must not be modified by a page request.
+        players = [dict(player) for player in result["data"]]
         next_cursor = result["meta"].get("next_cursor")
 
         if search:
@@ -233,7 +237,7 @@ def players_page():
 def player_profile(player_id):
 
     try:
-        player = get_player(player_id)
+        player = dict(get_player(player_id))
 
         player["headshot"] = get_espn_headshot(
             player["first_name"],

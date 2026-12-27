@@ -1,4 +1,5 @@
 import os
+import math
 import requests
 import time
 
@@ -32,7 +33,8 @@ def get_retry_delay(response, default=12):
         return default
 
     try:
-        return max(float(retry_after), default)
+        seconds = float(retry_after)
+        return max(seconds, default) if math.isfinite(seconds) else default
 
     except ValueError:
         try:
@@ -48,14 +50,40 @@ def get_retry_delay(response, default=12):
             return default
 
 
+def get_api_response(path, *, params=None, timeout=30):
+    """Retry transient failures only, with a bounded wait per request."""
+    headers = get_api_headers()
+    for attempt in range(3):
+        try:
+            response = requests.get(
+                f"{BASE_URL}{path}", headers=headers, params=params, timeout=timeout
+            )
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
+            if attempt == 2:
+                raise
+            time.sleep(2 ** attempt)
+            continue
+
+        if response.status_code == 429:
+            delay = get_retry_delay(response)
+        elif response.status_code in {500, 502, 503, 504}:
+            delay = 2 ** attempt
+        else:
+            response.raise_for_status()
+            return response
+
+        # Do not tie up a web worker for a long Retry-After window.
+        if attempt == 2 or delay > 30:
+            response.raise_for_status()
+        time.sleep(delay)
+
+
 # GAMES
 # Cache game schedules and scores for 60 seconds.
 # Include retries for API rate limits and temporary failures.
 
 @cached(cache=TTLCache(maxsize=20, ttl=60))
 def get_games(date=None, start_date=None, end_date=None):
-
-    headers = get_api_headers()
 
     games = []
     cursor = None
@@ -85,34 +113,7 @@ def get_games(date=None, start_date=None, end_date=None):
 
         first_request = False
 
-        for attempt in range(3):
-
-            try:
-                response = requests.get(
-                    f"{BASE_URL}/games",
-                    headers=headers,
-                    params=params,
-                    timeout=30
-                )
-
-                if response.status_code == 429:
-
-                    if attempt == 2:
-                        response.raise_for_status()
-
-                    delay = get_retry_delay(response)
-                    time.sleep(delay)
-                    continue
-
-                response.raise_for_status()
-                break
-
-            except requests.exceptions.RequestException:
-
-                if attempt == 2:
-                    raise
-
-                time.sleep(5 * (attempt + 1))
+        response = get_api_response("/games", params=params)
 
         data = response.json()
 
@@ -158,15 +159,7 @@ def get_games(date=None, start_date=None, end_date=None):
 @cached(cache=TTLCache(maxsize=1, ttl=86400))
 def get_teams():
 
-    headers = get_api_headers()
-
-    response = requests.get(
-        f"{BASE_URL}/teams",
-        headers=headers,
-        timeout=30
-    )
-
-    response.raise_for_status()
+    response = get_api_response("/teams")
 
     teams = response.json()["data"]
 
@@ -185,9 +178,6 @@ def get_teams():
 
 @cached(cache=TTLCache(maxsize=1, ttl=21600))
 def get_season_games(season=2026):
-
-    headers = get_api_headers()
-
     today = datetime.now(
         ZoneInfo("Africa/Johannesburg")
     ).date().isoformat()
@@ -214,34 +204,7 @@ def get_season_games(season=2026):
 
         first_request = False
 
-        for attempt in range(3):
-
-            try:
-                response = requests.get(
-                    f"{BASE_URL}/games",
-                    headers=headers,
-                    params=params,
-                    timeout=20
-                )
-
-                if response.status_code == 429:
-
-                    if attempt == 2:
-                        response.raise_for_status()
-
-                    delay = get_retry_delay(response)
-                    time.sleep(delay)
-                    continue
-
-                response.raise_for_status()
-                break
-
-            except requests.exceptions.RequestException:
-
-                if attempt == 2:
-                    raise
-
-                time.sleep(5 * (attempt + 1))
+        response = get_api_response("/games", params=params, timeout=20)
 
         data = response.json()
 
@@ -269,8 +232,6 @@ def get_season_games(season=2026):
 @cached(cache=TTLCache(maxsize=100, ttl=3600))
 def get_players(search=None, cursor=None):
 
-    headers = get_api_headers()
-
     params = {
         "per_page": 100
     }
@@ -281,14 +242,7 @@ def get_players(search=None, cursor=None):
     if cursor:
         params["cursor"] = cursor
 
-    response = requests.get(
-        f"{BASE_URL}/players",
-        headers=headers,
-        params=params,
-        timeout=30
-    )
-
-    response.raise_for_status()
+    response = get_api_response("/players", params=params)
 
     return response.json()
 
@@ -338,15 +292,7 @@ def get_espn_headshot(first_name, last_name):
 @cached(cache=TTLCache(maxsize=500, ttl=3600))
 def get_player(player_id):
 
-    headers = get_api_headers()
-
-    response = requests.get(
-        f"{BASE_URL}/players/{player_id}",
-        headers=headers,
-        timeout=30
-    )
-
-    response.raise_for_status()
+    response = get_api_response(f"/players/{player_id}")
 
     return response.json()["data"]
 
@@ -357,14 +303,6 @@ def get_player(player_id):
 @cached(cache=TTLCache(maxsize=30, ttl=86400))
 def get_team(team_id):
 
-    headers = get_api_headers()
-
-    response = requests.get(
-        f"{BASE_URL}/teams/{team_id}",
-        headers=headers,
-        timeout=30
-    )
-
-    response.raise_for_status()
+    response = get_api_response(f"/teams/{team_id}")
 
     return response.json()["data"]

@@ -1,3 +1,6 @@
+from itertools import groupby
+
+
 def calculate_team_records(games, teams):
 
     records = {}
@@ -148,49 +151,37 @@ def calculate_team_records(games, teams):
 
 
 def get_conference_standings(records):
-
-    eastern_teams = []
-    western_teams = []
-
-    for record in records.values():
-
-        if record["conference"] == "East":
-            eastern_teams.append(record)
-
-        elif record["conference"] == "West":
-            western_teams.append(record)
-
-    eastern_teams.sort(
-        key=lambda team: team["win_pct"],
-        reverse=True
-    )
-
-    western_teams.sort(
-        key=lambda team: team["win_pct"],
-        reverse=True
-    )
-
-    return {
-        "East": eastern_teams,
-        "West": western_teams
-    }
+    # Apply the existing tie-break rules to teams with equal win percentages.
+    # Stable ID ordering makes fully unresolved ties reproducible.
+    mark_division_leaders(records)
+    standings = {}
+    for conference in ("East", "West"):
+        teams = sorted(
+            (team for team in records.values() if team["conference"] == conference),
+            key=lambda team: (-team["win_pct"], team["id"]),
+        )
+        standings[conference] = [
+            team
+            for _, tied in groupby(teams, key=lambda team: team["win_pct"])
+            for team in compare_multiple_teams(list(tied))
+        ]
+    return standings
 
 
 def get_division_leaders(records):
-
-    division_leaders = {}
-
+    divisions = {}
     for record in records.values():
-
-        division = record["division"]
-
-        if division not in division_leaders:
-            division_leaders[division] = record
-
-        elif record["win_pct"] > division_leaders[division]["win_pct"]:
-            division_leaders[division] = record
-
-    return division_leaders
+        divisions.setdefault(record["division"], []).append(record)
+    leaders = {}
+    for division, teams in divisions.items():
+        best_pct = max(team["win_pct"] for team in teams)
+        tied = [team for team in teams if team["win_pct"] == best_pct]
+        ids = [team["id"] for team in tied]
+        leaders[division] = max(tied, key=lambda team: (
+            get_head_to_head_pct(team, ids), team["division_win_pct"],
+            team["conference_win_pct"], team["point_diff"], -team["id"],
+        ))
+    return leaders
 
 
 def mark_division_leaders(records):
