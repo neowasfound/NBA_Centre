@@ -120,6 +120,12 @@ Use either Groq or a local provider. A local AI server must be reachable by the 
 
 ### 5. Start the application
 
+Create missing database tables once before using a fresh database.
+
+```bash
+flask --app run:app init-db
+```
+
 ```bash
 python run.py
 ```
